@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <title>Kerstkaart</title>
+  <style>
+    body { margin: 0; display: grid; place-items: center; height: 100vh; background: #111; }
+    canvas { border: 1px solid #000; background: #e6f4ff; }
+  </style>
+</head>
+<body>
+  <canvas id="canvasId" width="800" height="600"></canvas>
+
+  <script>
+    // Canvas en context
+    const skibidiCanvas = document.getElementById("canvasId");
+    const skibidiG = skibidiCanvas.getContext("2d");
+
+    // Achtergrond (lucht + grond)
+    function skibidiAchtergrond() {
+      const sky = skibidiG.createLinearGradient(0, 0, 0, skibidiCanvas.height);
+      sky.addColorStop(0, "#bfe3ff");
+      sky.addColorStop(1, "#ffffff");
+      skibidiG.fillStyle = sky;
+      skibidiG.fillRect(0, 0, skibidiCanvas.width, skibidiCanvas.height);
+
+      skibidiG.fillStyle = "#cfe8cf";
+      skibidiG.fillRect(0, 520, skibidiCanvas.width, 80);
+    }
+
+    // Ster (piek)
+    function skibidiSter(cx, cy, spikes = 5, outerR = 11, innerR = 5, kleur = "gold") {
+      let rot = Math.PI / 2 * 3;
+      const step = Math.PI / spikes;
+
+      skibidiG.beginPath();
+      skibidiG.moveTo(cx, cy - outerR);
+      for (let i = 0; i < spikes; i++) {
+        skibidiG.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
+        rot += step;
+        skibidiG.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
+        rot += step;
+      }
+      skibidiG.closePath();
+      skibidiG.fillStyle = kleur;
+      skibidiG.fill();
+    }
+
+    // Kerstboom met groene->paarse gradient, stam, piek, 8 kerstballen (random)
+    function skibidiBoom(sx, sy) {
+      skibidiG.fillStyle = "saddlebrown";
+      skibidiG.fillRect(sx + 40, sy + 160, 20, 50);
+
+      const grad = skibidiG.createLinearGradient(sx, sy, sx, sy + 160);
+      grad.addColorStop(0, "green");
+      grad.addColorStop(1, "purple");
+      skibidiG.fillStyle = grad;
+
+      // Onderste laag
+      skibidiG.beginPath();
+      skibidiG.moveTo(sx, sy + 160);
+      skibidiG.lineTo(sx + 50, sy + 70);
+      skibidiG.lineTo(sx + 100, sy + 160);
+      skibidiG.closePath();
+      skibidiG.fill();
+
+      // Middenlaag
+      skibidiG.beginPath();
+      skibidiG.moveTo(sx + 10, sy + 120);
+      skibidiG.lineTo(sx + 50, sy + 40);
+      skibidiG.lineTo(sx + 90, sy + 120);
+      skibidiG.closePath();
+      skibidiG.fill();
+
+      // Toplaag
+      skibidiG.beginPath();
+      skibidiG.moveTo(sx + 20, sy + 85);
+      skibidiG.lineTo(sx + 50, sy + 20);
+      skibidiG.lineTo(sx + 80, sy + 85);
+      skibidiG.closePath();
+      skibidiG.fill();
+
+      // Piek
+      skibidiSter(sx + 50, sy + 14);
+
+      // Kerstballen
+      const skibidiKleuren = ["red", "blue", "gold", "hotpink", "orange", "cyan", "lime", "white", "violet", "turquoise"];
+      for (let i = 0; i < 8; i++) {
+        skibidiG.fillStyle = skibidiKleuren[Math.floor(Math.random() * skibidiKleuren.length)];
+        const bx = sx + 20 + Math.random() * 60;
+        const by = sy + 40 + Math.random() * 110;
+        skibidiG.beginPath();
+        skibidiG.arc(bx, by, 7, 0, Math.PI * 2);
+        skibidiG.fill();
+      }
+    }
+
+    // Huisje met dak en ramen (licht aan na 18:00)
+    function skibidiHuis(sx, sy) {
+      const skibidiBreedte = 80;
+      const skibidiHoogte = 60;
+
+      skibidiG.fillStyle = "#b7d8ff";
+      skibidiG.fillRect(sx, sy, skibidiBreedte, skibidiHoogte);
+
+      skibidiG.fillStyle = "#7b4b2a";
+      skibidiG.beginPath();
+      skibidiG.moveTo(sx, sy);
+      skibidiG.lineTo(sx + skibidiBreedte / 2, sy - 40);
+      skibidiG.lineTo(sx + skibidiBreedte, sy);
+      skibidiG.closePath();
+      skibidiG.fill();
+
+      skibidiG.fillStyle = "#5b371d";
+      skibidiG.fillRect(sx + 34, sy + 30, 14, 30);
+
+      const uur = new Date().getHours();
+      const raamKleur = uur >= 18 ? "#ffe680" : "#1a1a1a";
+
+      skibidiG.fillStyle = raamKleur;
+      skibidiG.fillRect(sx + 10, sy + 20, 18, 18);
+      skibidiG.fillRect(sx + 52, sy + 20, 18, 18);
+
+      skibidiG.strokeStyle = "#ffffff";
+      skibidiG.lineWidth = 2;
+      skibidiG.strokeRect(sx + 10, sy + 20, 18, 18);
+      skibidiG.strokeRect(sx + 52, sy + 20, 18, 18);
+    }
+
+    // Vier huisjes op willekeurige posities
+    function skibidiHuizen() {
+      const houses = [];
+      for (let i = 0; i < 4; i++) {
+        let randX, randY;
+        let attempts = 0;
+        do {
+          randX = Math.random() * (800 - 100);
+          randY = 520 - 60 - Math.random() * 120;
+          attempts++;
+          if (attempts > 100) break;
+        } while (houses.some(h => randX < h.x + 80 && h.x < randX + 80 && randY - 40 < h.y + 60 && h.y - 40 < randY + 60));
+        houses.push({x: randX, y: randY});
+        skibidiHuis(randX, randY);
+      }
+    }
+
+    // Tekst onderaan
+    function skibidiTekst() {
+      skibidiG.fillStyle = "crimson";
+      skibidiG.font = "bold 42px Arial, sans-serif";
+      const tekst = "Merry Christmas";
+      const meting = skibidiG.measureText(tekst);
+      const x = (skibidiCanvas.width - meting.width) / 2;
+      skibidiG.fillText(tekst, x, 585);
+    }
+
+    // Alles tekenen
+    function skibidiMain() {
+      skibidiAchtergrond();
+      skibidiBoom(350, 120);  // 1 boom
+      skibidiHuizen();        // 4 huisjes
+      skibidiTekst();
+    }
+
+    skibidiMain();
+  </script>
+</body>
+</html>
